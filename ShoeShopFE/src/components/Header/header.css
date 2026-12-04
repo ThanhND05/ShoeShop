@@ -1,0 +1,188 @@
+:root {
+    --header-height: 80px;
+    --text-color: black;
+}
+
+/* Khoảng trống đẩy nội dung xuống của bạn */
+.main-content {
+    padding-top: 80px; 
+}
+
+/* LOGO */
+.logo-container{
+    display: flex;
+    align-items: center;
+    height: 100%;
+}
+
+.logo-container a{
+    display: flex;
+    align-items: center;
+}
+
+.logo{
+    height: 150px;
+    width: auto;
+    object-fit: contain;
+}
+
+/* HEADER CÓ THÊM HIỆU ỨNG TRANSITION CỦA BẠN */
+.header-client {
+    position: fixed;
+    width: 100%;
+    top: 0;
+    left: 0;
+    height: var(--header-height);
+    padding: 0 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    z-index: 1000;
+    box-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.04),
+        0 8px 25px rgba(0, 0, 0, 0.10),
+        0 20px 50px rgba(0, 0, 0, 0.06);
+    transition: transform 0.3s ease-in-out; /* Phục vụ cho hiệu ứng scroll */
+}
+
+/* HIỆU ỨNG ẨN HEADER KHI CUỘN CHUỘT XUỐNG */
+.header-client.hidden {
+    transform: translateY(-100%);
+}
+
+/* NAV */
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 35px;
+}
+
+.menu-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--header-height); /* Giúp vùng hover không bị đứt đoạn */
+}
+
+.nav a {
+    text-decoration: none;
+    color: var(--text-color);
+    font-weight: 500;
+    font-size: 16px;
+    transition: 0.2s;
+}
+
+.nav a:hover {
+    color: orange;
+}
+
+.arrow {
+    margin-left: 6px;
+    font-size: 12px;
+}
+
+/* HEADER ICONS */
+.header-client-icons {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.header-client-icons .icon {
+    text-decoration: none;
+    color: var(--text-color);
+    font-weight: 500;
+}
+
+/* MEGA MENU ĐƯỢC CHIA LÀM 5 CỘT (Để chứa cột API của bạn) */
+.mega-menu {
+    position: fixed;
+    left: 0;
+    top: var(--header-height);
+    width: 100%;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr); /* Đổi từ 4 sang 5 */
+    gap: 30px;
+    padding: 40px 100px;
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.3s;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+}
+
+.mega-menu::before {
+    content: '';
+    position: absolute;
+    top: -20px;
+    left: 0;
+    width: 100%;
+    height: 20px;
+}
+
+.menu-item:hover .mega-menu {
+    opacity: 1;
+    visibility: visible;
+}
+
+/* MEGA COL */
+.mega-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mega-col h4 {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    color: var(--text-color);
+}
+
+.mega-col a {
+    text-decoration: none;
+    color: var(--text-color);
+    font-size: 15px;
+    line-height: 1.5;
+    transition: 0.2s;
+}
+
+.mega-col a:hover {
+    color: red;
+}
+
+/* BẢO VỆ GIAO DIỆN KHI TÊN SẢN PHẨM API QUÁ DÀI */
+.mega-col.dynamic-col a {
+    white-space: nowrap; 
+    overflow: hidden;
+    text-overflow: ellipsis; 
+}
+
+.icon {
+    position: relative;
+    color: var(--text-color);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+}
+
+.icon:hover {
+    color: red;
+}
+
+.cart-badge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: red;
+    color: white;
+    font-size: 10px;
+    font-weight: bold;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}

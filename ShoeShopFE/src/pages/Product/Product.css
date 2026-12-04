@@ -1,0 +1,62 @@
+.product-container {
+    margin: 10px;
+    height: calc(100vh - 64px); 
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.product-header {
+    border: 1px solid #ddd;
+    padding: 20px 20px;
+    border-radius: 5px;
+    background: #fff;
+}
+
+.product-header h2 {
+    margin: 0;
+}
+
+.product-header h5 {
+    margin: 0;
+    font-weight: normal;
+    color: #888;
+}
+
+.product-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #ddd;
+    padding: 16px 20px;
+    border-radius: 5px;
+    background: #fff;
+}
+
+.product-bar_left {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.product-search {
+    width: 300px;
+}
+
+.product-arrange {
+    width: 160px;
+}
+
+.product-create {
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.product-container .ant-table-thead > tr > th {
+    background: #f3f4f6 !important;
+    font-weight: 600;
+}
+
+.product-container .ant-table-tbody > tr > td {
+    padding: 18px 16px;
+}

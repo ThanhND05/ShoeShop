@@ -1,0 +1,90 @@
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: always
+
+spring:
+  application:
+    name: shoes-shop
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/shoeshop}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        default_batch_fetch_size: 100
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            scope:
+              - profile
+              - email
+  cache:
+    type: redis
+  data:
+    web:
+      pageable:
+        one-indexed-parameters: true
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          ssl:
+            trust: smtp.gmail.com
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}
+
+app:
+
+  frontendUrl: http://localhost:5173
+  jwt:
+    base64-secret: ${JWT_BASE64_SECRET}
+    access-token-validity-in-seconds: 900
+    refresh-token-validity-in-seconds: 2592000
+  vnpay:
+    base-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+    tmn-code: ${VNPAY_TMN_CODE}
+    hash-secret: ${VNPAY_HASH_SECRET}
+    return-url: http://localhost:5173/checkoutSuccess
+    cancel-url: http://localhost:8080/api/v1/payment/vnpay-cancel
+    ipn-url: http://localhost:8080/api/v1/payment/vnpay-ipn
+    version: 2.1.0
+    command: pay
+    order-type: 0
+    order-info: test
+    order-id: 1234567890
