@@ -21,6 +21,9 @@ import java.util.List;
 @Slf4j
 @Component
 public class DatabaseInitializer implements CommandLineRunner {
+    @org.springframework.beans.factory.annotation.Value("${BOOTSTRAP_ADMIN_PASSWORD}")
+    private String bootstrapAdminPassword;
+
         private final PermissionRepository permissionRepository;
         private final RoleRepository roleRepository;
         private final UserRepository userRepository;
@@ -214,7 +217,7 @@ public class DatabaseInitializer implements CommandLineRunner {
                                 adminUser.setPhone("0987654321");
                                 adminUser.setProvider(ProviderEnum.SERVER);
                                 adminUser.setStatus(StatusEnum.ACTIVE);
-                                adminUser.setPassword(this.passwordEncoder.encode("SuperAdmin123@"));
+                                adminUser.setPassword(this.passwordEncoder.encode(bootstrapAdminPassword));
                                 Role adminRole = this.roleRepository.findByName(RoleEnum.SUPER_ADMIN.name())
                                                 .orElseThrow(() -> new IllegalStateException("role not found"));
                                 if (adminUser != null) {

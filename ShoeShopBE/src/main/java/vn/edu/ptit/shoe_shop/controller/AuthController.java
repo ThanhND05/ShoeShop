@@ -28,6 +28,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
+    @Value("${app.cookies.secure:true}")
+    private boolean cookieSecure;
+
 
     private final AuthService authService;
     private final UserService userService;
@@ -61,7 +64,7 @@ public class AuthController {
 
         ResponseCookie refreshTokenCookie = ResponseCookie.from(TokenConstants.REFRESH_TOKEN, res.getRefreshToken())
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .path("/")
                 .maxAge(Math.toIntExact(refreshTokenExpiration))
                 .sameSite("Strict")
@@ -100,7 +103,7 @@ public class AuthController {
 
         ResponseCookie refreshTokenCookie = ResponseCookie.from(TokenConstants.REFRESH_TOKEN, res.getRefreshToken())
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .path("/")
                 .maxAge(Math.toIntExact(refreshTokenExpiration))
                 .sameSite("Strict")
@@ -127,7 +130,7 @@ public class AuthController {
         this.authService.logout(refreshToken, accessToken);
         ResponseCookie deleteCookie = ResponseCookie.from(TokenConstants.REFRESH_TOKEN, "")
                 .httpOnly(true)
-                .secure(true)
+                .secure(cookieSecure)
                 .path("/")
                 .maxAge(0)
                 .sameSite("Strict")

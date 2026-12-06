@@ -22,6 +22,7 @@ import static vn.edu.ptit.shoe_shop.common.enums.RoleEnum.SUPER_ADMIN;
 import static vn.edu.ptit.shoe_shop.common.enums.RoleEnum.MANAGER;
 
 @Configuration
+@org.springframework.context.annotation.Profile("!lab")
 @EnableMethodSecurity(securedEnabled = true)
 public class SecurityConfiguration {
 

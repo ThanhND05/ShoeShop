@@ -50,7 +50,7 @@ function Login() {
         }
     }
     const handleGoogleLogin = () =>{
-        window.location.href="http://localhost:8080/oauth2/authorization/google";
+        window.alert("Google login is disabled in this lab.");
     }
     return (
         <div className="login-container">

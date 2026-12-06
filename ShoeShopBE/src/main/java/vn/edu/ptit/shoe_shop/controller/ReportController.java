@@ -39,7 +39,7 @@ public class    ReportController {
 
     // 2. Thống kê Top Sản phẩm
     // GET /api/admin/reports/top-products?limitProduct=10
-    @GetMapping("/analytics/top-selling-products")
+    @GetMapping("/reports/top-products")
     public ResponseEntity<List<TopProductDto>> getTopProducts(
             @RequestParam(required = false) Instant startDate,
             @RequestParam(required = false) Instant endDate,

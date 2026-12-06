@@ -15,6 +15,7 @@ public class PermissionInterceptorConfiguration implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         String[] whiteList = {
+                "/actuator/**",
                 "/",
                 "/api/v2/users/me/**",
                 "/api/v1/users/me/**",

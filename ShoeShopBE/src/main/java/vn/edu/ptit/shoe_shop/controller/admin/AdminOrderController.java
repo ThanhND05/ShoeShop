@@ -63,13 +63,24 @@ public class AdminOrderController {
     // 4. Export dữ liệu ra CSV
     // Trả về file tải xuống cho trình duyệt
     @GetMapping("/export/csv")
-    public void exportOrdersCsv(
+        public void exportOrdersCsv(
             @RequestParam(required = false) OrderStatusEnum status,
             @RequestParam(required = false) Instant startDate,
             @RequestParam(required = false) Instant endDate,
             HttpServletResponse response) throws IOException {
 
-        adminOrderService.exportOrdersToCsv(status, startDate, endDate, response);
+        String csv = adminOrderService.exportOrdersToCsv(
+                status, startDate, endDate);
+        byte[] data = csv.getBytes(StandardCharsets.UTF_8);
+
+        response.setContentType("text/csv");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setHeader(
+                HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"orders.csv\"");
+        response.setContentLength(data.length);
+        response.getOutputStream().write(data);
+        response.flushBuffer();
     }
 
 }

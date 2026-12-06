@@ -50,7 +50,7 @@ function UserUpdate({ open, onClose, user, onReload }) {
                 formData.append("upload_preset", "shoes_shop_fe");
 
                 const cloudinaryRes = await fetch(
-                    "https://api.cloudinary.com/v1_1/dkuckfe1m/image/upload",
+                    "/api/v1/lab-disabled/upload",
                     {
                         method: "POST",
                         body: formData,

@@ -1,0 +1,54 @@
+server:
+  port: 8080
+  forward-headers-strategy: framework
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration
+  datasource:
+    url: ${DB_URL:jdbc:mysql://db:3306/shoeshop?allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${DB_USERNAME:shoeshop}
+    password: ${DB_PASSWORD}
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+  mail:
+    host: 127.0.0.1
+    port: 1025
+    username: lab-disabled
+    password: lab-disabled
+cloudinary:
+  cloud-name: lab-disabled
+  api-key: lab-disabled
+  api-secret: lab-disabled
+app:
+  frontendUrl: ${PUBLIC_ORIGIN:http://localhost:8080}
+  backendUrl: ${PUBLIC_ORIGIN:http://localhost:8080}
+  cookies:
+    secure: ${COOKIE_SECURE:false}
+  vnpay:
+    tmn-code: lab-disabled
+    hash-secret: lab-disabled
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,redis
+  health:
+    mail:
+      enabled: false
