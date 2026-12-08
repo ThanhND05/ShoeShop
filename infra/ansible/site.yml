@@ -1,0 +1,9 @@
+---
+- name: Prepare ShoeShop servers
+  hosts: lab
+  become: true
+  roles:
+    - common
+    - ssh_hardening
+    - docker
+    - nginx
