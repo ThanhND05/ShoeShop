@@ -1,0 +1,38 @@
+---
+- name: Common | Require an existing SSH public key
+  ansible.builtin.assert:
+    that:
+      - lab_public_key_file | length > 0
+      - lookup('file', lab_public_key_file) is match('^(ssh-ed25519|ssh-rsa|ecdsa-sha2-) ')
+- name: Common | Install baseline packages
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, sudo, openssh-server]
+    state: present
+    update_cache: true
+- name: Common | Create administration user
+  ansible.builtin.user:
+    name: "{{ lab_user }}"
+    shell: /bin/bash
+    create_home: true
+    groups: sudo
+    append: true
+- name: Common | Create SSH directory
+  ansible.builtin.file:
+    path: "/home/{{ lab_user }}/.ssh"
+    state: directory
+    owner: "{{ lab_user }}"
+    group: "{{ lab_user }}"
+    mode: "0700"
+- name: Common | Install public key for the dedicated lab user
+  ansible.builtin.copy:
+    content: "{{ lookup('file', lab_public_key_file) }}\n"
+    dest: "/home/{{ lab_user }}/.ssh/authorized_keys"
+    owner: "{{ lab_user }}"
+    group: "{{ lab_user }}"
+    mode: "0600"
+- name: Common | Configure sudo for disposable lab administration
+  ansible.builtin.copy:
+    content: "{{ lab_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    dest: "/etc/sudoers.d/{{ lab_user }}"
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s

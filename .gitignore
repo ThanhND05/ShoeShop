@@ -62,3 +62,5 @@ backend.hcl
 /out/
 __pycache__/
 *.pyc
+
+/infra/ansible/inventories/aws.local.ini

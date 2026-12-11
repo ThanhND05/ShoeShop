@@ -1,0 +1,54 @@
+---
+- name: Nginx | Create configuration directory
+  ansible.builtin.file:
+    path: /etc/shoeshop
+    state: directory
+    mode: "0755"
+- name: Nginx | Configure a loopback-only server readiness endpoint
+  ansible.builtin.copy:
+    dest: /etc/shoeshop/nginx.conf
+    mode: "0644"
+    content: |
+      events { worker_connections 128; }
+      http {
+        server {
+          listen 8080;
+          location / { default_type text/plain; return 200 'shoeshop server ready'; }
+        }
+      }
+  register: nginx_config
+- name: Nginx | Pull a versioned image
+  ansible.builtin.command: docker pull nginx:1.30.8-alpine3.24
+  register: nginx_pull
+  changed_when: "'Downloaded newer image' in nginx_pull.stdout"
+- name: Nginx | Install systemd unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/shoeshop-nginx.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=ShoeShop infrastructure readiness endpoint
+      Requires=docker.service
+      After=docker.service
+      [Service]
+      Restart=always
+      RestartSec=5
+      ExecStart=/usr/bin/docker run --rm --name shoeshop-infra-nginx -p 127.0.0.1:8081:8080 -v /etc/shoeshop/nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.30.8-alpine3.24
+      ExecStop=/usr/bin/docker stop shoeshop-infra-nginx
+      [Install]
+      WantedBy=multi-user.target
+  register: nginx_unit
+- name: Nginx | Start or reload the lab endpoint
+  ansible.builtin.systemd_service:
+    name: shoeshop-nginx
+    daemon_reload: true
+    enabled: true
+    state: "{{ 'restarted' if nginx_config.changed or nginx_unit.changed or nginx_pull.changed else 'started' }}"
+- name: Nginx | Verify readiness
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8081/
+    status_code: 200
+  register: nginx_ready
+  retries: 10
+  delay: 2
+  until: nginx_ready.status == 200

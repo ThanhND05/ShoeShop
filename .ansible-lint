@@ -1,0 +1,7 @@
+---
+profile: basic
+skip_list:
+  - name[prefix]
+exclude_paths:
+  - docs/plan/
+  - .venv-tools/

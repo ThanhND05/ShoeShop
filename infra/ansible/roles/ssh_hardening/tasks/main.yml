@@ -1,0 +1,28 @@
+---
+- name: SSH | Require explicit confirmation that key login was tested
+  ansible.builtin.assert:
+    that: ssh_key_login_verified | default(false) | bool
+    fail_msg: Test a NEW SSH connection as labadmin before enabling hardening.
+  when: harden_ssh | bool
+- name: SSH | Write hardening configuration
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-shoeshop.conf
+    mode: "0600"
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+  register: ssh_config
+  when: harden_ssh | bool
+- name: SSH | Validate sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+  when: harden_ssh | bool
+- name: SSH | Reload only after successful validation
+  ansible.builtin.systemd_service:
+    name: ssh
+    state: reloaded
+  when:
+    - harden_ssh | bool
+    - ssh_config.changed
