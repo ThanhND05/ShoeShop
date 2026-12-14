@@ -1,0 +1,38 @@
+name: ShoeShop infrastructure lint
+on:
+  push:
+    branches: [main]
+    paths: [infra/**, gitops/**, .ansible-lint, .github/workflows/infra-lint.yml]
+  pull_request:
+    paths: [infra/**, gitops/**, .ansible-lint, .github/workflows/infra-lint.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - name: Terraform format and provider validation without backend or credentials
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo hashicorp/terraform:1.17.1 fmt -check -recursive infra/terraform
+          for directory in infra/terraform/bootstrap infra/terraform/environments/aws; do
+            docker run --rm -v "$PWD:/repo" -w "/repo/$directory" hashicorp/terraform:1.17.1 init -backend=false -input=false -lockfile=readonly
+            docker run --rm -v "$PWD:/repo" -w "/repo/$directory" hashicorp/terraform:1.17.1 validate
+          done
+      - name: Ansible lint
+        run: |
+          python3 -m venv .venv-tools
+          .venv-tools/bin/pip install -r infra/ansible/requirements.txt
+          ANSIBLE_ROLES_PATH=infra/ansible/roles .venv-tools/bin/ansible-lint -c .ansible-lint infra/ansible/site.yml infra/ansible/roles
+      - name: Helm lint and render when charts exist
+        run: |
+          if test -f gitops/charts/shoeshop/Chart.yaml; then
+            curl -fL https://get.helm.sh/helm-v4.0.0-linux-amd64.tar.gz -o /tmp/helm.tar.gz
+            tar -xzf /tmp/helm.tar.gz -C /tmp
+            /tmp/linux-amd64/helm lint gitops/charts/shoeshop
+            /tmp/linux-amd64/helm template shoeshop gitops/charts/shoeshop -n shoeshop > /tmp/shoeshop.yaml
+            /tmp/linux-amd64/helm lint gitops/bootstrap
+            /tmp/linux-amd64/helm template shoeshop-root gitops/bootstrap > /tmp/bootstrap.yaml
+          fi

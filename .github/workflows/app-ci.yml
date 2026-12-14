@@ -1,0 +1,163 @@
+name: ShoeShop application CI
+on:
+  push:
+    branches: [main]
+    paths:
+      - ShoeShopBE/**
+      - ShoeShopFE/**
+      - docker-compose.yml
+      - scripts/new-lab-env.py
+      - scripts/update-images.py
+      - infra/backup/**
+      - .github/workflows/app-ci.yml
+  pull_request:
+    paths:
+      - ShoeShopBE/**
+      - ShoeShopFE/**
+      - docker-compose.yml
+      - scripts/**
+      - infra/backup/**
+      - .github/workflows/app-ci.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shoeshop-app-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  REGISTRY_PREFIX: ghcr.io/thanhnd05
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5.0.0
+      - uses: docker/setup-docker-action@v4.3.0
+        with:
+          version: v29.9.1
+      - name: Install pinned Compose
+        run: |
+          mkdir -p "$HOME/.docker/cli-plugins"
+          curl -fL https://github.com/docker/compose/releases/download/v5.6.0/docker-compose-linux-x86_64 -o "$HOME/.docker/cli-plugins/docker-compose"
+          chmod +x "$HOME/.docker/cli-plugins/docker-compose"
+          docker compose version
+      - name: Lint Dockerfiles
+        run: |
+          while IFS= read -r path; do
+            docker run --rm -i hadolint/hadolint:2.14.0 hadolint --failure-threshold error - < "$path"
+          done < <(git ls-files '*Dockerfile')
+      - name: Generate ephemeral CI credentials
+        run: python3 scripts/new-lab-env.py
+      - name: Start database dependencies
+        run: docker compose up -d --wait --wait-timeout 300 db redis
+      - name: Backend integration tests
+        run: |
+          docker build --target build -t shoeshop-backend-test:local ShoeShopBE
+          docker run --rm --network shoeshop_default --env-file .env \
+            -e SPRING_PROFILES_ACTIVE=lab \
+            -e 'DB_URL=jdbc:mysql://db:3306/shoeshop?allowPublicKeyRetrieval=true&useSSL=false' \
+            -e REDIS_HOST=redis \
+            --entrypoint ./mvnw shoeshop-backend-test:local -B verify
+      - name: Build and smoke test optimized runtime
+        run: |
+          docker compose up -d --build --wait --wait-timeout 300
+          curl --fail http://127.0.0.1:8080/healthz
+          curl --fail http://127.0.0.1:8080/api/v1/products/all
+          docker compose exec -T backend id
+          docker compose exec -T frontend id
+      - name: Save release candidates
+        run: |
+          mkdir -p out
+          for component in backend frontend; do
+            image="$REGISTRY_PREFIX/shoeshop-$component:sha-$GITHUB_SHA"
+            docker tag "shoeshop-$component:local" "$image"
+            echo "$image" >> out/images.txt
+          done
+          if test -f infra/backup/Dockerfile; then
+            image="$REGISTRY_PREFIX/shoeshop-backup:sha-$GITHUB_SHA"
+            docker build -t "$image" infra/backup
+            echo "$image" >> out/images.txt
+          fi
+          mapfile -t images < out/images.txt
+          docker save -o out/images.tar "${images[@]}"
+      - uses: actions/upload-artifact@v4.6.2
+        with:
+          name: release-candidates
+          path: out/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Dependency logs on failure
+        if: failure()
+        run: docker compose logs --tail=100 db redis backend
+      - name: Cleanup ephemeral CI data
+        if: always()
+        run: docker compose down -v
+  security-scan:
+    needs: build-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: docker/setup-docker-action@v4.3.0
+        with:
+          version: v29.9.1
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: release-candidates
+          path: out
+      - name: Load the candidates
+        run: docker load -i out/images.tar
+      - name: Fail for Critical vulnerabilities
+        run: |
+          while IFS= read -r image; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              ghcr.io/aquasecurity/trivy:0.69.3 image \
+              --scanners vuln --severity CRITICAL --exit-code 1 "$image"
+          done < out/images.txt
+  push-ghcr:
+    needs: security-scan
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: docker/setup-docker-action@v4.3.0
+        with:
+          version: v29.9.1
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: release-candidates
+          path: out
+      - name: Push the exact scanned images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load -i out/images.tar
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          while IFS= read -r image; do
+            docker push "$image"
+          done < out/images.txt
+          docker logout ghcr.io
+  update-gitops:
+    needs: push-ghcr
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Update desired local release if source is still current
+        run: |
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- ShoeShopBE ShoeShopFE infra/backup docker-compose.yml scripts .github/workflows/app-ci.yml; then
+            echo 'New source exists; a later workflow must publish it.'
+            exit 0
+          fi
+          python3 scripts/update-images.py "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add gitops/environments/local/images.yaml
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "deploy(local): sha-$GITHUB_SHA"
+          git push origin HEAD:main
