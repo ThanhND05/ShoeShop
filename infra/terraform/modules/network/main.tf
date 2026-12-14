@@ -12,14 +12,14 @@ resource "aws_vpc" "lab" {
   cidr_block           = "10.20.0.0/16"
   enable_dns_support   = true
   enable_dns_hostnames = true
-  tags = { Name = "shoeshop-vpc" }
+  tags                 = { Name = "shoeshop-vpc" }
 }
 resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.lab.id
   cidr_block              = "10.20.1.0/24"
   availability_zone       = var.availability_zone
   map_public_ip_on_launch = true
-  tags = { Name = "shoeshop-public" }
+  tags                    = { Name = "shoeshop-public" }
 }
 resource "aws_internet_gateway" "lab" {
   vpc_id = aws_vpc.lab.id

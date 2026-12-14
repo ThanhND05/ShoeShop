@@ -16,7 +16,7 @@ resource "aws_instance" "lab" {
   ami                         = var.ami_id
   instance_type               = var.instance_type
   subnet_id                   = var.subnet_id
-  vpc_security_group_ids       = [var.security_group_id]
+  vpc_security_group_ids      = [var.security_group_id]
   key_name                    = aws_key_pair.lab.key_name
   associate_public_ip_address = true
   iam_instance_profile        = var.instance_profile
@@ -32,7 +32,7 @@ resource "aws_instance" "lab" {
     http_put_response_hop_limit = 2
   }
   volume_tags = { Project = "shoeshop", Managed = "terraform" }
-  tags = { Name = "shoeshop-k3s" }
+  tags        = { Name = "shoeshop-k3s" }
   lifecycle {
     precondition {
       condition     = var.machine_compatible
