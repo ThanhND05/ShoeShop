@@ -13,7 +13,7 @@
       PasswordAuthentication no
       KbdInteractiveAuthentication no
       PubkeyAuthentication yes
-  register: ssh_config
+  register: ssh_hardening_config
   when: harden_ssh | bool
 - name: SSH | Validate sshd configuration
   ansible.builtin.command: /usr/sbin/sshd -t
@@ -25,4 +25,4 @@
     state: reloaded
   when:
     - harden_ssh | bool
-    - ssh_config.changed
+    - ssh_hardening_config.changed

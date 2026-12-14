@@ -46,7 +46,26 @@
         docker_exact_packages: []
     - name: Docker | Resolve distribution revision without inventing it
       ansible.builtin.set_fact:
-        docker_exact_packages: "{{ docker_exact_packages + [item.item.key + '=' + ((item.stdout_lines | select('search', '([ :])' + (item.item.value | regex_escape) + '([-+~]|[ ]|$)') | first).split('|')[1] | trim)] }}"
+        docker_exact_packages: >-
+          {{
+            docker_exact_packages
+            + [
+                item.item.key
+                + '='
+                + (
+                    (
+                      item.stdout_lines
+                      | select(
+                          'search',
+                          '([ :])'
+                          + (item.item.value | regex_escape)
+                          + '([-+~]|[ ]|$)'
+                        )
+                      | first
+                    ).split('|')[1] | trim
+                  )
+              ]
+          }}
       loop: "{{ docker_available.results }}"
     - name: Docker | Install selected package revisions
       ansible.builtin.apt:

@@ -33,7 +33,10 @@
       [Service]
       Restart=always
       RestartSec=5
-      ExecStart=/usr/bin/docker run --rm --name shoeshop-infra-nginx -p 127.0.0.1:8081:8080 -v /etc/shoeshop/nginx.conf:/etc/nginx/nginx.conf:ro nginx:1.30.8-alpine3.24
+      ExecStart=/usr/bin/docker run --rm --name shoeshop-infra-nginx \
+      -p 127.0.0.1:8081:8080 \
+      -v /etc/shoeshop/nginx.conf:/etc/nginx/nginx.conf:ro \
+      nginx:1.30.8-alpine3.24
       ExecStop=/usr/bin/docker stop shoeshop-infra-nginx
       [Install]
       WantedBy=multi-user.target
