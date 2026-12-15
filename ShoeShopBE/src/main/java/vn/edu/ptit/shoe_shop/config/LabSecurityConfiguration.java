@@ -22,8 +22,7 @@ public class LabSecurityConfiguration {
     @Bean
     public AuthenticationProvider labAuthenticationProvider(
             CustomUserDetailService details, PasswordEncoder encoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(details);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(details);
         provider.setPasswordEncoder(encoder);
         return provider;
     }
