@@ -34,12 +34,7 @@ public class WebSocketAuthInterceptor implements HandshakeInterceptor {
         String authHeader = null;
 
         // Try to get from headers
-        if (request.getHeaders().containsKey("Authorization")) {
-            List<String> authHeaders = request.getHeaders().get("Authorization");
-            if (authHeaders != null && !authHeaders.isEmpty()) {
-                authHeader = authHeaders.get(0);
-            }
-        }
+        authHeader = request.getHeaders().getFirst("Authorization");
 
         // Try to get from query params (for SockJS)
         if (authHeader == null && request instanceof ServletServerHttpRequest servletRequest) {

@@ -51,7 +51,7 @@ jobs:
       - name: Lint Dockerfiles
         run: |
           while IFS= read -r path; do
-            docker run --rm -i hadolint/hadolint:2.14.0 hadolint --failure-threshold error - < "$path"
+            docker run --rm -i hadolint/hadolint:v2.14.0 hadolint --failure-threshold error - < "$path"
           done < <(git ls-files '*Dockerfile')
 
       - name: Generate ephemeral CI credentials
