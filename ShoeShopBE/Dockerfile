@@ -8,7 +8,7 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B package -DskipTests
 
 FROM build AS linked-jre
-RUN jlink --add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.charsets,jdk.naming.dns,jdk.management \
+RUN jlink --add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.charsets,jdk.naming.dns,jdk.management,jdk.net \
     --strip-debug --no-man-pages --no-header-files --compress=2 --output /runtime
 
 FROM eclipse-temurin:21.0.13.1_2-jdk-alpine-3.23 AS baseline
