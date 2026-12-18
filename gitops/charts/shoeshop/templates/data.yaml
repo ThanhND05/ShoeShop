@@ -1,0 +1,81 @@
+{{- range $name := list "db" "redis" }}
+{{- $component := index $.Values $name }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: {storage: {{ $component.storage }}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: {{ $name }}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ $name }}
+          image: {{ $component.image | quote }}
+          {{- if eq $name "db" }}
+          ports: [{name: data, containerPort: 3306}]
+          env:
+            - {name: MYSQL_DATABASE, value: shoeshop}
+            - {name: MYSQL_USER, value: {{ $.Values.dbUsername | quote }}}
+            - {name: MYSQL_ROOT_HOST, value: "%"}
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: shoeshop-secrets, key: DB_PASSWORD}
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: shoeshop-secrets, key: MYSQL_ROOT_PASSWORD}
+          startupProbe:
+            exec:
+              command: [sh, -c, 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u"$MYSQL_USER" "$MYSQL_DATABASE" -e "SELECT 1"']
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u"$MYSQL_USER" "$MYSQL_DATABASE" -e "SELECT 1"']
+          volumeMounts: [{name: data, mountPath: /var/lib/mysql}]
+          {{- else }}
+          ports: [{name: data, containerPort: 6379}]
+          args: [redis-server, --appendonly, "yes"]
+          startupProbe:
+            exec: {command: [redis-cli, ping]}
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            exec: {command: [redis-cli, ping]}
+          volumeMounts: [{name: data, mountPath: /data}]
+          {{- end }}
+          resources:
+            {{- toYaml $component.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: {{ $name }}-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector: {app: {{ $name }}}
+  ports:
+    - name: data
+      port: {{ ternary 3306 6379 (eq $name "db") }}
+      targetPort: data
+{{- end }}

@@ -1,0 +1,83 @@
+{{- range $name := list "backend" "frontend" }}
+{{- $component := index $.Values $name }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  {{- if or (eq $name "frontend") (not $.Values.hpa.enabled) }}
+  replicas: {{ $component.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 180
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: {{ $name }}}
+  template:
+    metadata:
+      labels: {app: {{ $name }}}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") $ | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ ternary 10001 101 (eq $name "backend") }}
+        runAsGroup: {{ ternary 10001 101 (eq $name "backend") }}
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: {{ $name }}
+          image: "{{ $component.repository }}:{{ $.Values.imageTag }}"
+          imagePullPolicy: IfNotPresent
+          ports: [{name: http, containerPort: 8080}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          {{- if eq $name "backend" }}
+          envFrom:
+            - configMapRef: {name: shoeshop-config}
+          env:
+            {{- range list "DB_PASSWORD" "JWT_BASE64_SECRET" "BOOTSTRAP_ADMIN_PASSWORD" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef: {name: shoeshop-secrets, key: {{ . }}}
+            {{- end }}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: {{ $component.readinessPath }}, port: http}
+            periodSeconds: 5
+          {{- else }}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          {{- end }}
+          resources:
+            {{- toYaml $component.resources | nindent 12 }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {app: {{ $name }}}
+spec:
+  selector: {app: {{ $name }}}
+  ports: [{name: http, port: 8080, targetPort: http}]
+{{- end }}

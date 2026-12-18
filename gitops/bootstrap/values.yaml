@@ -1,0 +1,26 @@
+environment: local
+repository: git@github.com:ThanhND05/ShoeShop.git
+revision: main
+observabilityEnabled: false
+helmApplications:
+  - name: monitoring
+    repository: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    version: 80.0.0
+    releaseName: monitoring
+    valuesFile: monitoring.yaml
+    wave: "-5"
+  - name: loki
+    repository: https://grafana.github.io/helm-charts
+    chart: loki
+    version: 6.46.0
+    releaseName: loki
+    valuesFile: loki.yaml
+    wave: "-4"
+  - name: alloy
+    repository: https://grafana.github.io/helm-charts
+    chart: alloy
+    version: 1.5.3
+    releaseName: alloy
+    valuesFile: alloy.yaml
+    wave: "-3"

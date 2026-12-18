@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shoeshop-config
+data:
+  SPRING_PROFILES_ACTIVE: lab
+  PUBLIC_ORIGIN: {{ .Values.publicOrigin | quote }}
+  DB_URL: "jdbc:mysql://db:3306/shoeshop?allowPublicKeyRetrieval=true&useSSL=false"
+  DB_USERNAME: {{ .Values.dbUsername | quote }}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  COOKIE_SECURE: {{ .Values.cookieSecure | quote }}
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65 -Djava.awt.headless=true"

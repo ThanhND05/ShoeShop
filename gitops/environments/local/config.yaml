@@ -1,0 +1,12 @@
+publicOrigin: http://192.168.40.100
+cookieSecure: "false"
+backend:
+  replicas: 1
+  readinessPath: /actuator/health/readiness
+hpa:
+  enabled: false
+monitoring:
+  enabled: false
+backup:
+  enabled: false
+  bucket: ""

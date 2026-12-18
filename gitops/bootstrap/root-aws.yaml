@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shoeshop-root-aws
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:ThanhND05/ShoeShop.git
+    targetRevision: main
+    path: gitops/bootstrap
+    helm:
+      parameters:
+        - {name: environment, value: aws}
+        - {name: observabilityEnabled, value: "false"}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

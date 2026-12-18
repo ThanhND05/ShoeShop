@@ -1,0 +1,10 @@
+{{- range list "shoeshop" "monitoring" }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ . }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+    argocd.argoproj.io/sync-options: Prune=false
+{{- end }}

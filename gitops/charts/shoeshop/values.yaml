@@ -1,0 +1,41 @@
+imageTag: bootstrap
+publicOrigin: http://192.168.40.100
+cookieSecure: "false"
+dbUsername: shoeshop
+backend:
+  repository: ghcr.io/thanhnd05/shoeshop-backend
+  replicas: 1
+  readinessPath: /actuator/health/readiness
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "1", memory: 1Gi}
+frontend:
+  repository: ghcr.io/thanhnd05/shoeshop-frontend
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 300m, memory: 128Mi}
+db:
+  image: mysql:8.4.13.1
+  storage: 5Gi
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "1", memory: 1Gi}
+redis:
+  image: redis:7.4.12-alpine3.22
+  storage: 1Gi
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+ingress:
+  host: ""
+hpa:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 2
+  cpuTarget: 70
+monitoring:
+  enabled: false
+backup:
+  enabled: false
+  bucket: ""
