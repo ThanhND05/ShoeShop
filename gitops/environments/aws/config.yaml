@@ -1,0 +1,12 @@
+publicOrigin: http://13.236.179.205
+cookieSecure: "false"
+backend:
+  replicas: 1
+  readinessPath: /actuator/health/readiness
+hpa:
+  enabled: false
+monitoring:
+  enabled: false
+backup:
+  enabled: false
+  bucket: ""
